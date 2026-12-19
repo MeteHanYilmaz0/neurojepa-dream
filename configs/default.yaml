@@ -1,0 +1,54 @@
+# NeuroJEPA-Dream: Experiment & System Configuration
+# Course: YZM5110 - Practical Project (Due: 23 December 2026)
+
+data:
+  eeg_repo_id: "shakkak13/things-eeg2-preprocessed"
+  clip_repo_id: "LidongYang/EEG_Image_decode"
+  subjects: ["sub-08", "sub-01", "sub-02", "sub-03"]
+  primary_subject: "sub-08"
+  n_channels: 17
+  n_times: 100
+  sfreq_hz: 100.0
+  embed_dim: 1024
+
+model:
+  d_model: 256
+  n_heads: 4
+  n_layers: 2
+  dropout: 0.25
+  ema_decay: 0.996
+  jepa_mask_ratio_min: 0.15
+  jepa_mask_ratio_max: 0.50
+  jepa_loss_weight: 0.25
+  sigreg_loss_weight: 0.05      # LeJEPA / Laya (2026) SIGReg isotropic Gaussian regularizer
+  text_align_weight: 0.30
+  mse_align_weight: 0.20
+  temperature: 0.07
+
+training:
+  epochs: 40
+  batch_size: 256
+  lr: 5.0e-4
+  weight_decay: 1.0e-4
+  seeds: [42, 123, 456]
+  val_fraction: 0.10
+  # Sleep/wearable augmentation during JEPA training
+  aug_prob: 0.65
+  max_jitter_samples: 8         # +/- 80 ms at 100 Hz
+  snr_db_range: [3.0, 20.0]
+
+evaluation:
+  # Stress-test suite simulating sleep / wearable EEG conditions
+  missing_channel_ratios: [0.0, 0.25, 0.50]
+  trial_repetitions: [80, 20, 5, 1]
+  jitter_ms_levels: [0, 50, 100]
+  noise_snr_db_levels: [null, 10.0, 5.0, 0.0]
+  fusion_alpha_grid: [0.0, 0.15, 0.25, 0.35, 0.50]
+  conflict_threshold_quantile: 0.10
+  reliability_abstain_threshold: 0.35
+
+output:
+  cache_dir: "data_cache"
+  checkpoints_dir: "checkpoints"
+  results_dir: "results"
+  figures_dir: "figures"

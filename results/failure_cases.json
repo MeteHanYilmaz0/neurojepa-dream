@@ -1,0 +1,576 @@
+{
+  "favorable_jepa_fixes_baseline": [
+    {
+      "test_idx": 1,
+      "ground_truth": "antelope",
+      "coarse_category": "animal",
+      "baseline_top5": [
+        "crib",
+        "balance beam",
+        "breadbox",
+        "highchair",
+        "chest2"
+      ],
+      "neurojepa_top5": [
+        "candlestick",
+        "antelope",
+        "baton4",
+        "sled",
+        "highchair"
+      ]
+    },
+    {
+      "test_idx": 13,
+      "ground_truth": "bike",
+      "coarse_category": "sports equipment",
+      "baseline_top5": [
+        "music box",
+        "sled",
+        "breadbox",
+        "cart",
+        "tape recorder"
+      ],
+      "neurojepa_top5": [
+        "tube top",
+        "bike",
+        "tiara",
+        "taillight",
+        "face mask"
+      ]
+    },
+    {
+      "test_idx": 28,
+      "ground_truth": "calamari",
+      "coarse_category": "food",
+      "baseline_top5": [
+        "croissant",
+        "dessert",
+        "bread",
+        "crepe",
+        "bun"
+      ],
+      "neurojepa_top5": [
+        "meatloaf",
+        "tomato sauce",
+        "lettuce",
+        "calamari",
+        "pepper1"
+      ]
+    },
+    {
+      "test_idx": 30,
+      "ground_truth": "cart",
+      "coarse_category": "furniture",
+      "baseline_top5": [
+        "jelly bean",
+        "fruit",
+        "orange",
+        "popsicle",
+        "spoon"
+      ],
+      "neurojepa_top5": [
+        "crib",
+        "jukebox",
+        "dragonfly",
+        "cart",
+        "cruise ship"
+      ]
+    },
+    {
+      "test_idx": 31,
+      "ground_truth": "cashew",
+      "coarse_category": "food",
+      "baseline_top5": [
+        "scallion",
+        "radish",
+        "wheat",
+        "strawberry",
+        "seed"
+      ],
+      "neurojepa_top5": [
+        "jelly bean",
+        "dessert",
+        "cashew",
+        "pepper1",
+        "calamari"
+      ]
+    },
+    {
+      "test_idx": 36,
+      "ground_truth": "chaps",
+      "coarse_category": "clothing or accessory",
+      "baseline_top5": [
+        "cheese",
+        "rhinoceros",
+        "coat",
+        "espresso",
+        "suit"
+      ],
+      "neurojepa_top5": [
+        "suit",
+        "coat",
+        "coverall",
+        "chaps",
+        "top hat"
+      ]
+    },
+    {
+      "test_idx": 39,
+      "ground_truth": "chest2",
+      "coarse_category": "furniture",
+      "baseline_top5": [
+        "sausage",
+        "meatloaf",
+        "crumb",
+        "batter",
+        "purse"
+      ],
+      "neurojepa_top5": [
+        "station wagon",
+        "batter",
+        "tomato sauce",
+        "chest2",
+        "gondola"
+      ]
+    },
+    {
+      "test_idx": 42,
+      "ground_truth": "cleat",
+      "coarse_category": "sports equipment",
+      "baseline_top5": [
+        "basil",
+        "scallion",
+        "pear",
+        "jelly bean",
+        "glove"
+      ],
+      "neurojepa_top5": [
+        "glove",
+        "cleat",
+        "tube top",
+        "pajamas",
+        "duffel bag"
+      ]
+    },
+    {
+      "test_idx": 43,
+      "ground_truth": "cleaver",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "crumb",
+        "windshield",
+        "bullet",
+        "coat",
+        "lettuce"
+      ],
+      "neurojepa_top5": [
+        "spoon",
+        "cleaver",
+        "espresso",
+        "wok",
+        "modem"
+      ]
+    },
+    {
+      "test_idx": 44,
+      "ground_truth": "coat",
+      "coarse_category": "clothing or accessory",
+      "baseline_top5": [
+        "folder",
+        "lampshade",
+        "windshield",
+        "baton4",
+        "crumb"
+      ],
+      "neurojepa_top5": [
+        "coat",
+        "windshield",
+        "hoodie",
+        "fork",
+        "freezer"
+      ]
+    },
+    {
+      "test_idx": 51,
+      "ground_truth": "coverall",
+      "coarse_category": "clothing or accessory",
+      "baseline_top5": [
+        "strawberry",
+        "basil",
+        "pear",
+        "scallion",
+        "raspberry"
+      ],
+      "neurojepa_top5": [
+        "chaps",
+        "suit",
+        "buggy",
+        "glove",
+        "coverall"
+      ]
+    },
+    {
+      "test_idx": 64,
+      "ground_truth": "dragonfly",
+      "coarse_category": "insect",
+      "baseline_top5": [
+        "baton4",
+        "pocketknife",
+        "recorder",
+        "punch2",
+        "tongs"
+      ],
+      "neurojepa_top5": [
+        "caterpillar",
+        "dragonfly",
+        "glove",
+        "basil",
+        "bok choy"
+      ]
+    },
+    {
+      "test_idx": 65,
+      "ground_truth": "dreidel",
+      "coarse_category": "toy or game",
+      "baseline_top5": [
+        "headscarf",
+        "stethoscope",
+        "wok",
+        "bonnet",
+        "slingshot"
+      ],
+      "neurojepa_top5": [
+        "dreidel",
+        "bullet",
+        "cleaver",
+        "espresso",
+        "brace"
+      ]
+    },
+    {
+      "test_idx": 73,
+      "ground_truth": "face mask",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "unicycle",
+        "dagger",
+        "skateboard",
+        "chain",
+        "stethoscope"
+      ],
+      "neurojepa_top5": [
+        "tube top",
+        "bike",
+        "taillight",
+        "face mask",
+        "volleyball"
+      ]
+    },
+    {
+      "test_idx": 76,
+      "ground_truth": "folder",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "ladle",
+        "nightstand",
+        "bullet",
+        "spatula",
+        "candlestick"
+      ],
+      "neurojepa_top5": [
+        "spoon",
+        "folder",
+        "hoodie",
+        "ladle",
+        "wok"
+      ]
+    }
+  ],
+  "unfavorable_remaining_failures": [
+    {
+      "test_idx": 0,
+      "ground_truth": "aircraft carrier",
+      "coarse_category": "weapon",
+      "baseline_top5": [
+        "jelly bean",
+        "radish",
+        "onion",
+        "scallion",
+        "seed"
+      ],
+      "neurojepa_top5": [
+        "dreidel",
+        "baton4",
+        "backscratcher",
+        "muff",
+        "coverall"
+      ]
+    },
+    {
+      "test_idx": 2,
+      "ground_truth": "backscratcher",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "baton4",
+        "bullet",
+        "candlestick",
+        "dagger",
+        "antelope"
+      ],
+      "neurojepa_top5": [
+        "submarine",
+        "bullet",
+        "dreidel",
+        "skateboard",
+        "baton4"
+      ]
+    },
+    {
+      "test_idx": 3,
+      "ground_truth": "balance beam",
+      "coarse_category": "sports equipment",
+      "baseline_top5": [
+        "baton4",
+        "punch2",
+        "handbrake",
+        "mosquito",
+        "stethoscope"
+      ],
+      "neurojepa_top5": [
+        "baton4",
+        "kneepad",
+        "muff",
+        "chaps",
+        "handbrake"
+      ]
+    },
+    {
+      "test_idx": 4,
+      "ground_truth": "banana",
+      "coarse_category": "fruit or vegetable",
+      "baseline_top5": [
+        "freezer",
+        "cd player",
+        "modem",
+        "hoodie",
+        "coffeemaker"
+      ],
+      "neurojepa_top5": [
+        "creme brulee",
+        "batter",
+        "bullet",
+        "backscratcher",
+        "cheese"
+      ]
+    },
+    {
+      "test_idx": 5,
+      "ground_truth": "baseball bat",
+      "coarse_category": "sports equipment",
+      "baseline_top5": [
+        "music box",
+        "freezer",
+        "windshield",
+        "tape recorder",
+        "cd player"
+      ],
+      "neurojepa_top5": [
+        "tape recorder",
+        "balance beam",
+        "music box",
+        "station wagon",
+        "chopsticks"
+      ]
+    },
+    {
+      "test_idx": 6,
+      "ground_truth": "basil",
+      "coarse_category": "plant or flower",
+      "baseline_top5": [
+        "cleaver",
+        "pie",
+        "ladle",
+        "spatula",
+        "nightstand"
+      ],
+      "neurojepa_top5": [
+        "punch2",
+        "sandal",
+        "tongs",
+        "recorder",
+        "music box"
+      ]
+    },
+    {
+      "test_idx": 7,
+      "ground_truth": "basketball",
+      "coarse_category": "sports equipment",
+      "baseline_top5": [
+        "crab",
+        "bok choy",
+        "garlic",
+        "grasshopper",
+        "caterpillar"
+      ],
+      "neurojepa_top5": [
+        "spoon",
+        "backscratcher",
+        "folder",
+        "table",
+        "wallpaper"
+      ]
+    },
+    {
+      "test_idx": 8,
+      "ground_truth": "bassoon",
+      "coarse_category": "musical instrument",
+      "baseline_top5": [
+        "unicycle",
+        "bike",
+        "scooter",
+        "slide",
+        "buggy"
+      ],
+      "neurojepa_top5": [
+        "bike",
+        "dragonfly",
+        "cobra",
+        "unicycle",
+        "glove"
+      ]
+    },
+    {
+      "test_idx": 10,
+      "ground_truth": "batter",
+      "coarse_category": "food",
+      "baseline_top5": [
+        "coat",
+        "tube top",
+        "purse",
+        "pajamas",
+        "scallion"
+      ],
+      "neurojepa_top5": [
+        "crumb",
+        "hoodie",
+        "freezer",
+        "ladle",
+        "television"
+      ]
+    },
+    {
+      "test_idx": 11,
+      "ground_truth": "beaver",
+      "coarse_category": "animal",
+      "baseline_top5": [
+        "baton4",
+        "mosquito",
+        "top hat",
+        "piglet",
+        "suit"
+      ],
+      "neurojepa_top5": [
+        "piglet",
+        "possum",
+        "gorilla",
+        "elephant",
+        "cat"
+      ]
+    },
+    {
+      "test_idx": 12,
+      "ground_truth": "bench",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "chaps",
+        "sled",
+        "wheelchair",
+        "cart",
+        "station wagon"
+      ],
+      "neurojepa_top5": [
+        "unicycle",
+        "bike",
+        "slide",
+        "kneepad",
+        "balance beam"
+      ]
+    },
+    {
+      "test_idx": 15,
+      "ground_truth": "blowtorch",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "stethoscope",
+        "modem",
+        "windshield",
+        "folder",
+        "treadmill"
+      ],
+      "neurojepa_top5": [
+        "backscratcher",
+        "baton4",
+        "bullet",
+        "dreidel",
+        "skateboard"
+      ]
+    },
+    {
+      "test_idx": 16,
+      "ground_truth": "boat",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "ladle",
+        "table",
+        "spoon",
+        "tongs",
+        "wok"
+      ],
+      "neurojepa_top5": [
+        "spoon",
+        "ladle",
+        "punch2",
+        "tool",
+        "tongs"
+      ]
+    },
+    {
+      "test_idx": 17,
+      "ground_truth": "bok choy",
+      "coarse_category": "fruit or vegetable",
+      "baseline_top5": [
+        "lettuce",
+        "basil",
+        "scallop",
+        "glove",
+        "marijuana"
+      ],
+      "neurojepa_top5": [
+        "glove",
+        "strawberry",
+        "tiara",
+        "raspberry",
+        "wine"
+      ]
+    },
+    {
+      "test_idx": 18,
+      "ground_truth": "bonnet",
+      "coarse_category": "clothing or accessory",
+      "baseline_top5": [
+        "scallion",
+        "okra",
+        "lettuce",
+        "garlic",
+        "radish"
+      ],
+      "neurojepa_top5": [
+        "okra",
+        "punch2",
+        "pocketknife",
+        "sandal",
+        "spatula"
+      ]
+    }
+  ]
+}
