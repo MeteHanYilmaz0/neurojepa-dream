@@ -228,6 +228,7 @@ class NeuroJEPADream(nn.Module):
         ema_decay: float = 0.996,
         use_jepa_predictor: bool = True,
         use_text_head: bool = True,
+        num_coarse_classes: int = 20,
     ) -> None:
         super().__init__()
         self.n_channels = n_channels
@@ -283,6 +284,9 @@ class NeuroJEPADream(nn.Module):
             nn.Linear(64, 1),
         )
 
+        # v4: Direct 20-way coarse semantic classifier for sharper neural-verbal conflict detection
+        self.coarse_head = nn.Linear(d_model, num_coarse_classes)
+
         # Learnable logit scale (CLIP-style temperature)
         self.logit_scale = nn.Parameter(torch.tensor(1.0 / 0.07).log())
 
@@ -312,6 +316,7 @@ class NeuroJEPADream(nn.Module):
 
         z_img = F.normalize(self.proj_img(h_pred), dim=-1)
         z_txt = F.normalize(self.proj_txt(h_pred), dim=-1) if self.use_text_head else z_img
+        coarse_logits = self.coarse_head(h_pred)
 
         stats = compute_eeg_signal_stats(eeg, channel_mask=channel_mask).to(h_pred.dtype)
         rel_logit = self.reliability_head(torch.cat([h_pred.detach(), stats], dim=-1)).squeeze(-1)
@@ -322,6 +327,7 @@ class NeuroJEPADream(nn.Module):
             "h_pred": h_pred,
             "z_img": z_img,
             "z_txt": z_txt,
+            "coarse_logits": coarse_logits,
             "rel_logit": rel_logit,
             "reliability": reliability,
             "signal_stats": stats,
@@ -336,6 +342,44 @@ class NeuroJEPADream(nn.Module):
         return out
 
     @torch.no_grad()
+    def forward_ttje(
+        self,
+        eeg: torch.Tensor,
+        channel_mask: Optional[torch.Tensor] = None,
+        shifts: tuple[int, ...] = (-5, 0, 5),
+    ) -> dict[str, torch.Tensor]:
+        """v4 Test-Time Jitter Ensembling (TTJE): reliability-weighted multi-shift inference.
+
+        Evaluates the EEG window at shifted temporal offsets (e.g. -50ms, 0ms, +50ms at 100 Hz)
+        to recover visual ERP alignment under unaligned dream/wearable temporal onset jitter.
+        """
+        z_imgs, z_txts, c_logits, rels = [], [], [], []
+        for s in shifts:
+            if s == 0:
+                x_s = eeg
+            else:
+                x_s = torch.roll(eeg, shifts=s, dims=-1)
+            o = self.forward(x_s, channel_mask=channel_mask)
+            z_imgs.append(o["z_img"])
+            z_txts.append(o["z_txt"])
+            c_logits.append(o["coarse_logits"])
+            rels.append(o["reliability"])
+
+        rel_stack = torch.stack(rels, dim=0)  # [S, B]
+        weights = F.softmax(rel_stack * 2.0, dim=0).unsqueeze(-1)  # [S, B, 1]
+        z_img_ens = F.normalize((torch.stack(z_imgs, dim=0) * weights).sum(dim=0), dim=-1)
+        z_txt_ens = F.normalize((torch.stack(z_txts, dim=0) * weights).sum(dim=0), dim=-1)
+        c_logits_ens = (torch.stack(c_logits, dim=0) * weights).sum(dim=0)
+        rel_ens = rel_stack.max(dim=0).values
+
+        return {
+            "z_img": z_img_ens,
+            "z_txt": z_txt_ens,
+            "coarse_logits": c_logits_ens,
+            "reliability": rel_ens,
+        }
+
+    @torch.no_grad()
     def fuse_with_coarse_text(
         self,
         z_eeg: torch.Tensor,
@@ -345,6 +389,8 @@ class NeuroJEPADream(nn.Module):
         base_text_weight: float = 0.30,
         conflict_threshold: Optional[float] = None,
         abstain_threshold: float = 0.35,
+        coarse_logits: Optional[torch.Tensor] = None,
+        coarse_ids: Optional[torch.Tensor] = None,
     ) -> FusionOutput:
         """Conflict-aware, reliability-gated multimodal fusion of EEG and optional coarse text.
 
@@ -370,7 +416,13 @@ class NeuroJEPADream(nn.Module):
 
         z_txt_n = F.normalize(z_coarse_text.to(device=device, dtype=z_eeg_n.dtype), dim=-1)
         z_probe = F.normalize(z_eeg_txt.to(device=device, dtype=z_eeg_n.dtype), dim=-1) if z_eeg_txt is not None else z_eeg_n
-        consistency = (z_probe * z_txt_n).sum(dim=-1)  # [-1, 1]
+        cos_consistency = (z_probe * z_txt_n).sum(dim=-1)  # [-1, 1]
+        if coarse_logits is not None and coarse_ids is not None:
+            probs = F.softmax(coarse_logits.to(device=device, dtype=z_eeg_n.dtype), dim=-1)
+            p_cid = probs.gather(1, coarse_ids.to(device=device, dtype=torch.long).unsqueeze(1)).squeeze(1)
+            consistency = 0.55 * cos_consistency + 0.45 * p_cid
+        else:
+            consistency = cos_consistency
 
         if conflict_threshold is None:
             buf = getattr(self, "calibrated_conflict_thr", None)

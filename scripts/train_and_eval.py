@@ -152,6 +152,7 @@ def train_single_model(
         eeg_tr_norm,
         bundle.img_feat_train[train_idx],
         bundle.txt_feat_train[train_idx],
+        bundle.coarse_id_train[train_idx],
     )
     loader = DataLoader(
         ds_train,
@@ -186,10 +187,11 @@ def train_single_model(
 
     for _epoch in range(epochs):
         model.train()
-        for eeg_reps, z_img_gt, z_txt_gt in loader:
+        for eeg_reps, z_img_gt, z_txt_gt, cid_gt in loader:
             eeg_reps = eeg_reps.to(device)       # [B, R, C, T]
             z_img_gt = z_img_gt.to(device)       # [B, 1024]
             z_txt_gt = z_txt_gt.to(device)       # [B, 1024]
+            cid_gt = cid_gt.to(device, dtype=torch.long)  # [B]
             bsz = eeg_reps.shape[0]
 
             clean_eeg = eeg_reps.mean(dim=1)     # [B, C, T]
@@ -239,6 +241,9 @@ def train_single_model(
             if use_text:
                 loss_txt = symmetric_infonce_loss(out["z_txt"], z_txt_gt, l_scale)
                 loss = loss + float(mcfg["text_align_weight"]) * loss_txt
+            if isinstance(model, NeuroJEPADream) and "coarse_logits" in out:
+                loss_coarse = F.cross_entropy(out["coarse_logits"], cid_gt, label_smoothing=0.05)
+                loss = loss + 0.25 * loss_coarse
 
             if is_jepa and "h_target" in out:
                 h_pred_n = F.normalize(out["h_pred"], dim=-1)
@@ -313,12 +318,17 @@ def train_single_model(
             val_out_final = model(val_eeg_dev)
             val_probe = F.normalize(val_out_final["z_img"], dim=-1)
             c_bank_dev = bundle.coarse_bank.to(device)
-            val_true_ids = bundle.coarse_id_train[val_idx]
+            val_true_ids = bundle.coarse_id_train[val_idx].to(device, dtype=torch.long)
             val_conf_ids = sample_conflicting_coarse_ids(
-                val_true_ids, len(bundle.coarse_names), generator=torch.Generator().manual_seed(seed + 555)
-            )
-            cons_t = (val_probe * c_bank_dev[val_true_ids.to(device)]).sum(dim=-1)
-            cons_f = (val_probe * c_bank_dev[val_conf_ids.to(device)]).sum(dim=-1)
+                bundle.coarse_id_train[val_idx], len(bundle.coarse_names), generator=torch.Generator().manual_seed(seed + 555)
+            ).to(device, dtype=torch.long)
+            cos_t = (val_probe * c_bank_dev[val_true_ids]).sum(dim=-1)
+            cos_f = (val_probe * c_bank_dev[val_conf_ids]).sum(dim=-1)
+            val_probs = F.softmax(val_out_final["coarse_logits"], dim=-1)
+            p_t = val_probs.gather(1, val_true_ids.unsqueeze(1)).squeeze(1)
+            p_f = val_probs.gather(1, val_conf_ids.unsqueeze(1)).squeeze(1)
+            cons_t = 0.55 * cos_t + 0.45 * p_t
+            cons_f = 0.55 * cos_f + 0.45 * p_f
             # Midpoint between mean true-recall consistency and mean conflicting-recall consistency
             cal_thr = float(0.5 * (cons_t.mean().item() + cons_f.mean().item()))
             model.register_buffer("calibrated_conflict_thr", torch.tensor(cal_thr, device=device))
@@ -363,11 +373,16 @@ def evaluate_all_conditions(
         cond_group: str,
         cond_name: str,
         use_coarse: str = "none",
+        use_ttje: bool = False,
     ) -> tuple[dict[str, float], dict[str, torch.Tensor]]:
-        out = model(eeg_in, channel_mask=ch_mask)
+        if use_ttje and isinstance(model, NeuroJEPADream):
+            out = model.forward_ttje(eeg_in, channel_mask=ch_mask, shifts=(-5, 0, 5))
+        else:
+            out = model(eeg_in, channel_mask=ch_mask)
         z_eeg = out["z_img"]
         z_eeg_txt = out["z_txt"]
         rel = out["reliability"]
+        c_logits = out.get("coarse_logits", None)
 
         if use_coarse == "none":
             z_final = z_eeg
@@ -377,12 +392,14 @@ def evaluate_all_conditions(
             z_final = F.normalize(0.70 * z_eeg + 0.30 * coarse_conflict_z, dim=-1)
         elif use_coarse == "true_gated" and isinstance(model, NeuroJEPADream):
             fused = model.fuse_with_coarse_text(
-                z_eeg, rel, coarse_true_z, z_eeg_txt=z_eeg, base_text_weight=0.30
+                z_eeg, rel, coarse_true_z, z_eeg_txt=z_eeg, base_text_weight=0.30,
+                coarse_logits=c_logits, coarse_ids=bundle.coarse_id_test.to(device),
             )
             z_final = fused.z_fused
         elif use_coarse == "conflict_gated" and isinstance(model, NeuroJEPADream):
             fused = model.fuse_with_coarse_text(
-                z_eeg, rel, coarse_conflict_z, z_eeg_txt=z_eeg, base_text_weight=0.30
+                z_eeg, rel, coarse_conflict_z, z_eeg_txt=z_eeg, base_text_weight=0.30,
+                coarse_logits=c_logits, coarse_ids=conflict_ids.to(device),
             )
             z_final = fused.z_fused
         else:
@@ -402,7 +419,7 @@ def evaluate_all_conditions(
                 "mean_reliability": float(rel.mean().item()),
             }
         )
-        return m, {"z_final": z_final, "z_eeg": z_eeg, "z_txt": z_eeg_txt, "reliability": rel}
+        return m, {"z_final": z_final, "z_eeg": z_eeg, "z_txt": z_eeg_txt, "reliability": rel, "coarse_logits": c_logits}
 
     # 1. Clean 80-rep EEG-only & Multimodal (True Recall vs Conflicting Recall)
     clean_eeg = eeg_test_norm.mean(dim=1)
@@ -433,13 +450,15 @@ def evaluate_all_conditions(
         sub_eeg = subsample_and_average_trials(eeg_test_norm, n_reps=int(n_r), generator=gen)
         eval_tensor(sub_eeg, None, "trial_snr", f"reps_{n_r}")
 
-    # 4. Temporal Onset Jitter (+/- 50 ms, +/- 100 ms)
+    # 4. Temporal Onset Jitter (+/- 50 ms, +/- 100 ms) + v4 TTJE
     for j_ms in cfg["evaluation"]["jitter_ms_levels"]:
         if j_ms == 0:
             continue
         shift_samp = max(1, int(round((j_ms / 1000.0) * sfreq)))
         j_eeg = apply_temporal_jitter(clean_eeg, max_shift_samples=shift_samp, generator=gen)
         eval_tensor(j_eeg, None, "temporal_jitter", f"jitter_{j_ms}ms")
+        if model_name == "neurojepa_dream":
+            eval_tensor(j_eeg, None, "temporal_jitter_ttje", f"jitter_{j_ms}ms_ttje", use_ttje=True)
 
     # 5. Physiological Sleep Artifacts (REM EOG + EMG noise at 10, 5, 0 dB)
     noisy_0db_rel = None
@@ -459,12 +478,24 @@ def evaluate_all_conditions(
     _, comb_out = eval_tensor(comb_eeg, comb_mask, "combined_sleep", "sleep_stress_eeg_only")
     if isinstance(model, NeuroJEPADream):
         eval_tensor(comb_eeg, comb_mask, "combined_sleep", "sleep_stress_multimodal_gated", use_coarse="true_gated")
+        if model_name == "neurojepa_dream":
+            eval_tensor(comb_eeg, comb_mask, "combined_sleep_ttje", "sleep_stress_eeg_only_ttje", use_ttje=True)
+            eval_tensor(comb_eeg, comb_mask, "combined_sleep_ttje", "sleep_stress_multimodal_gated_ttje", use_coarse="true_gated", use_ttje=True)
 
-    # 7. Diagnostics: Conflict Detection AUROC (Image-Text CLIP alignment space), Corruption Detection AUROC
+    # 7. Diagnostics: Conflict Detection AUROC (v4 hybrid cosine + 20-way coarse prob), Corruption Detection AUROC
     z_eeg_clean = clean_out["z_eeg"]
     z_probe_clean = F.normalize(z_eeg_clean, dim=-1)
-    cons_true = (z_probe_clean * coarse_true_z).sum(dim=-1).cpu().numpy()
-    cons_conf = (z_probe_clean * coarse_conflict_z).sum(dim=-1).cpu().numpy()
+    cos_t_np = (z_probe_clean * coarse_true_z).sum(dim=-1).cpu().numpy()
+    cos_f_np = (z_probe_clean * coarse_conflict_z).sum(dim=-1).cpu().numpy()
+    if clean_out.get("coarse_logits") is not None and isinstance(model, NeuroJEPADream):
+        probs_clean = F.softmax(clean_out["coarse_logits"], dim=-1)
+        p_t_np = probs_clean.gather(1, bundle.coarse_id_test.to(device, dtype=torch.long).unsqueeze(1)).squeeze(1).cpu().numpy()
+        p_f_np = probs_clean.gather(1, conflict_ids.to(device, dtype=torch.long).unsqueeze(1)).squeeze(1).cpu().numpy()
+        cons_true = 0.55 * cos_t_np + 0.45 * p_t_np
+        cons_conf = 0.55 * cos_f_np + 0.45 * p_f_np
+    else:
+        cons_true = cos_t_np
+        cons_conf = cos_f_np
     y_conf = np.concatenate([np.zeros_like(cons_true), np.ones_like(cons_conf)])
     # Higher score = more likely conflict = -consistency
     conflict_scores = np.concatenate([-cons_true, -cons_conf])

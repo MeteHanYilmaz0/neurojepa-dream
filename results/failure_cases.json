@@ -14,9 +14,47 @@
       "neurojepa_top5": [
         "candlestick",
         "antelope",
-        "baton4",
+        "sandpaper",
         "sled",
-        "highchair"
+        "cart"
+      ]
+    },
+    {
+      "test_idx": 2,
+      "ground_truth": "backscratcher",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "baton4",
+        "bullet",
+        "candlestick",
+        "dagger",
+        "antelope"
+      ],
+      "neurojepa_top5": [
+        "dreidel",
+        "backscratcher",
+        "submarine",
+        "candlestick",
+        "baton4"
+      ]
+    },
+    {
+      "test_idx": 11,
+      "ground_truth": "beaver",
+      "coarse_category": "animal",
+      "baseline_top5": [
+        "baton4",
+        "mosquito",
+        "top hat",
+        "piglet",
+        "suit"
+      ],
+      "neurojepa_top5": [
+        "piglet",
+        "gorilla",
+        "elephant",
+        "gopher",
+        "beaver"
       ]
     },
     {
@@ -31,11 +69,30 @@
         "tape recorder"
       ],
       "neurojepa_top5": [
-        "tube top",
-        "bike",
         "tiara",
-        "taillight",
-        "face mask"
+        "bike",
+        "face mask",
+        "tube top",
+        "chain"
+      ]
+    },
+    {
+      "test_idx": 25,
+      "ground_truth": "bullet",
+      "coarse_category": "weapon",
+      "baseline_top5": [
+        "unicycle",
+        "eel",
+        "submarine",
+        "golf cart",
+        "crab"
+      ],
+      "neurojepa_top5": [
+        "crumb",
+        "bullet",
+        "wok",
+        "ladle",
+        "creme brulee"
       ]
     },
     {
@@ -52,28 +109,9 @@
       "neurojepa_top5": [
         "meatloaf",
         "tomato sauce",
-        "lettuce",
+        "pepper1",
         "calamari",
-        "pepper1"
-      ]
-    },
-    {
-      "test_idx": 30,
-      "ground_truth": "cart",
-      "coarse_category": "furniture",
-      "baseline_top5": [
-        "jelly bean",
-        "fruit",
-        "orange",
-        "popsicle",
-        "spoon"
-      ],
-      "neurojepa_top5": [
-        "crib",
-        "jukebox",
-        "dragonfly",
-        "cart",
-        "cruise ship"
+        "lettuce"
       ]
     },
     {
@@ -89,10 +127,10 @@
       ],
       "neurojepa_top5": [
         "jelly bean",
-        "dessert",
-        "cashew",
         "pepper1",
-        "calamari"
+        "dessert",
+        "mussel",
+        "cashew"
       ]
     },
     {
@@ -110,27 +148,8 @@
         "suit",
         "coat",
         "coverall",
-        "chaps",
-        "top hat"
-      ]
-    },
-    {
-      "test_idx": 39,
-      "ground_truth": "chest2",
-      "coarse_category": "furniture",
-      "baseline_top5": [
-        "sausage",
-        "meatloaf",
-        "crumb",
-        "batter",
-        "purse"
-      ],
-      "neurojepa_top5": [
-        "station wagon",
-        "batter",
-        "tomato sauce",
-        "chest2",
-        "gondola"
+        "muff",
+        "chaps"
       ]
     },
     {
@@ -149,7 +168,7 @@
         "cleat",
         "tube top",
         "pajamas",
-        "duffel bag"
+        "face mask"
       ]
     },
     {
@@ -164,11 +183,11 @@
         "lettuce"
       ],
       "neurojepa_top5": [
-        "spoon",
         "cleaver",
+        "spoon",
         "espresso",
         "wok",
-        "modem"
+        "ladle"
       ]
     },
     {
@@ -184,29 +203,48 @@
       ],
       "neurojepa_top5": [
         "coat",
-        "windshield",
-        "hoodie",
         "fork",
+        "baton4",
+        "windshield",
         "freezer"
       ]
     },
     {
-      "test_idx": 51,
-      "ground_truth": "coverall",
-      "coarse_category": "clothing or accessory",
+      "test_idx": 57,
+      "ground_truth": "crow",
+      "coarse_category": "bird",
       "baseline_top5": [
-        "strawberry",
-        "basil",
-        "pear",
-        "scallion",
-        "raspberry"
+        "hoodie",
+        "cd player",
+        "pajamas",
+        "coverall",
+        "laundry basket"
       ],
       "neurojepa_top5": [
-        "chaps",
-        "suit",
-        "buggy",
-        "glove",
-        "coverall"
+        "gopher",
+        "crow",
+        "antelope",
+        "piglet",
+        "coat"
+      ]
+    },
+    {
+      "test_idx": 63,
+      "ground_truth": "dessert",
+      "coarse_category": "food",
+      "baseline_top5": [
+        "creme brulee",
+        "crumb",
+        "batter",
+        "tomato sauce",
+        "wok"
+      ],
+      "neurojepa_top5": [
+        "cruise ship",
+        "gondola",
+        "dessert",
+        "meatloaf",
+        "windshield"
       ]
     },
     {
@@ -221,11 +259,11 @@
         "tongs"
       ],
       "neurojepa_top5": [
-        "caterpillar",
         "dragonfly",
-        "glove",
-        "basil",
-        "bok choy"
+        "caterpillar",
+        "scallion",
+        "wheat",
+        "basil"
       ]
     },
     {
@@ -241,48 +279,10 @@
       ],
       "neurojepa_top5": [
         "dreidel",
-        "bullet",
+        "brace",
         "cleaver",
         "espresso",
-        "brace"
-      ]
-    },
-    {
-      "test_idx": 73,
-      "ground_truth": "face mask",
-      "coarse_category": "household object",
-      "baseline_top5": [
-        "unicycle",
-        "dagger",
-        "skateboard",
-        "chain",
-        "stethoscope"
-      ],
-      "neurojepa_top5": [
-        "tube top",
-        "bike",
-        "taillight",
-        "face mask",
-        "volleyball"
-      ]
-    },
-    {
-      "test_idx": 76,
-      "ground_truth": "folder",
-      "coarse_category": "household object",
-      "baseline_top5": [
-        "ladle",
-        "nightstand",
-        "bullet",
-        "spatula",
-        "candlestick"
-      ],
-      "neurojepa_top5": [
-        "spoon",
-        "folder",
-        "hoodie",
-        "ladle",
-        "wok"
+        "grenade"
       ]
     }
   ],
@@ -299,30 +299,11 @@
         "seed"
       ],
       "neurojepa_top5": [
+        "ice pack",
         "dreidel",
-        "baton4",
-        "backscratcher",
-        "muff",
-        "coverall"
-      ]
-    },
-    {
-      "test_idx": 2,
-      "ground_truth": "backscratcher",
-      "coarse_category": "household object",
-      "baseline_top5": [
-        "baton4",
-        "bullet",
-        "candlestick",
-        "dagger",
-        "antelope"
-      ],
-      "neurojepa_top5": [
-        "submarine",
-        "bullet",
-        "dreidel",
-        "skateboard",
-        "baton4"
+        "sleeping bag",
+        "batter",
+        "cheese"
       ]
     },
     {
@@ -337,11 +318,11 @@
         "stethoscope"
       ],
       "neurojepa_top5": [
-        "baton4",
         "kneepad",
+        "baton4",
         "muff",
-        "chaps",
-        "handbrake"
+        "mosquito",
+        "chaps"
       ]
     },
     {
@@ -356,11 +337,11 @@
         "coffeemaker"
       ],
       "neurojepa_top5": [
-        "creme brulee",
-        "batter",
         "bullet",
         "backscratcher",
-        "cheese"
+        "dreidel",
+        "cd player",
+        "creme brulee"
       ]
     },
     {
@@ -375,11 +356,11 @@
         "cd player"
       ],
       "neurojepa_top5": [
-        "tape recorder",
         "balance beam",
-        "music box",
-        "station wagon",
-        "chopsticks"
+        "tape recorder",
+        "metal detector",
+        "chopsticks",
+        "station wagon"
       ]
     },
     {
@@ -394,11 +375,11 @@
         "nightstand"
       ],
       "neurojepa_top5": [
-        "punch2",
         "sandal",
-        "tongs",
-        "recorder",
-        "music box"
+        "croissant",
+        "punch2",
+        "crib",
+        "table"
       ]
     },
     {
@@ -413,11 +394,11 @@
         "caterpillar"
       ],
       "neurojepa_top5": [
+        "balance beam",
         "spoon",
-        "backscratcher",
-        "folder",
-        "table",
-        "wallpaper"
+        "modem",
+        "spatula",
+        "bullet"
       ]
     },
     {
@@ -436,7 +417,7 @@
         "dragonfly",
         "cobra",
         "unicycle",
-        "glove"
+        "caterpillar"
       ]
     },
     {
@@ -451,30 +432,11 @@
         "scallion"
       ],
       "neurojepa_top5": [
-        "crumb",
-        "hoodie",
-        "freezer",
         "ladle",
-        "television"
-      ]
-    },
-    {
-      "test_idx": 11,
-      "ground_truth": "beaver",
-      "coarse_category": "animal",
-      "baseline_top5": [
-        "baton4",
-        "mosquito",
-        "top hat",
-        "piglet",
-        "suit"
-      ],
-      "neurojepa_top5": [
-        "piglet",
-        "possum",
-        "gorilla",
-        "elephant",
-        "cat"
+        "freezer",
+        "television",
+        "crumb",
+        "spoon"
       ]
     },
     {
@@ -484,16 +446,16 @@
       "baseline_top5": [
         "chaps",
         "sled",
-        "wheelchair",
         "cart",
+        "wheelchair",
         "station wagon"
       ],
       "neurojepa_top5": [
-        "unicycle",
         "bike",
+        "unicycle",
+        "balance beam",
         "slide",
-        "kneepad",
-        "balance beam"
+        "buggy"
       ]
     },
     {
@@ -509,10 +471,10 @@
       ],
       "neurojepa_top5": [
         "backscratcher",
-        "baton4",
         "bullet",
-        "dreidel",
-        "skateboard"
+        "spatula",
+        "baton4",
+        "spoon"
       ]
     },
     {
@@ -527,11 +489,11 @@
         "wok"
       ],
       "neurojepa_top5": [
-        "spoon",
-        "ladle",
-        "punch2",
         "tool",
-        "tongs"
+        "ladle",
+        "spoon",
+        "basketball",
+        "chopsticks"
       ]
     },
     {
@@ -550,7 +512,7 @@
         "strawberry",
         "tiara",
         "raspberry",
-        "wine"
+        "orange"
       ]
     },
     {
@@ -565,11 +527,49 @@
         "radish"
       ],
       "neurojepa_top5": [
-        "okra",
-        "punch2",
-        "pocketknife",
         "sandal",
+        "calamari",
+        "okra",
+        "glove",
+        "dragonfly"
+      ]
+    },
+    {
+      "test_idx": 19,
+      "ground_truth": "bottle opener",
+      "coarse_category": "tool or hardware",
+      "baseline_top5": [
+        "cruise ship",
+        "ferry",
+        "aircraft carrier",
+        "sailboat",
+        "tongs"
+      ],
+      "neurojepa_top5": [
+        "dreidel",
+        "wok",
+        "stethoscope",
+        "scooter",
         "spatula"
+      ]
+    },
+    {
+      "test_idx": 20,
+      "ground_truth": "brace",
+      "coarse_category": "household object",
+      "baseline_top5": [
+        "suit",
+        "bench",
+        "crow",
+        "rooster",
+        "wheat"
+      ],
+      "neurojepa_top5": [
+        "crow",
+        "nightstand",
+        "windshield",
+        "espresso",
+        "scooter"
       ]
     }
   ]

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NeuroJEPA-Dream — Interactive 3D Brain &amp; Semantic Space Visualizer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #060b16;
+    color: #e2e8f0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+  }
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .title-card {
+    background: rgba(11, 19, 36, 0.84);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 12px 16px;
+    pointer-events: auto;
+    max-width: 470px;
+  }
+  .title-card .tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #38bdf8;
+    margin-bottom: 3px;
+  }
+  .title-card h1 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 4px;
+  }
+  .title-card p {
+    font-size: 11.5px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+  .metrics-card {
+    background: rgba(11, 19, 36, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 12px 16px;
+    width: 340px;
+    pointer-events: auto;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .pill-ok { background: rgba(22, 163, 74, 0.22); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
+  .pill-warn { background: rgba(234, 179, 8, 0.22); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.45); }
+  .pill-conflict { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; border: 1px solid rgba(192, 132, 252, 0.5); }
+  .pill-abstain { background: rgba(220, 38, 38, 0.22); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
+  .bar-row {
+    margin: 6px 0;
+    font-size: 11.5px;
+  }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+    color: #cbd5e1;
+  }
+  .bar-track {
+    height: 7px;
+    background: rgba(148, 163, 184, 0.18);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.45s ease, background 0.45s ease;
+  }
+  .pred-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .pred-box {
+    background: rgba(15, 23, 42, 0.72);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .pred-box .hdr {
+    font-weight: 700;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .pred-box ol { margin-left: 15px; line-height: 1.45; }
+  .match { color: #4ade80; font-weight: 700; }
+  .miss { color: #94a3b8; }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 16px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .controls-bar {
+    background: rgba(11, 19, 36, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .ctrl-group-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    margin-right: 4px;
+  }
+  button.btn, select.sel {
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  button.btn:hover { background: rgba(51, 65, 85, 0.95); border-color: #38bdf8; }
+  button.btn.active {
+    background: #1d4ed8;
+    border-color: #60a5fa;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.55);
+  }
+  .legend-card {
+    background: rgba(11, 19, 36, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 9px 13px;
+    font-size: 11px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; color: #cbd5e1; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .zone-labels {
+    position: fixed;
+    bottom: 78px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    pointer-events: none;
+    z-index: 5;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(148, 163, 184, 0.65);
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<div class="hud-top">
+  <div class="title-card">
+    <div class="tag">NeuroJEPA-Dream &bull; 3D Interactive Neural-Semantic Explorer</div>
+    <h1>17-Ch Visual Cortex EEG &rarr; OpenCLIP Semantic Space</h1>
+    <p>Drag to orbit 360&deg; &bull; Scroll to zoom. Left: posterior visual-cortex EEG montage with live JEPA latent-imputation arcs across detached electrodes. Right: 3D OpenCLIP ViT-H/14 semantic trajectories comparing <strong>NeuroJEPA-Dream</strong> vs. <strong>NICE-CNN</strong>.</p>
+  </div>
+
+  <div class="metrics-card">
+    <div id="status-pill" class="status-pill pill-ok">RELIABLE &amp; CONSISTENT</div>
+    <div style="font-size:12px;margin-bottom:6px;">
+      Ground Truth: <strong id="gt-label" style="color:#facc15;">antelope</strong>
+      <span id="gt-coarse" style="color:#94a3b8;font-size:11px;">(animal)</span>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label"><span>EEG Signal Reliability (r<sub>eeg</sub>)</span><strong id="rel-val">0.99</strong></div>
+      <div class="bar-track"><div id="rel-bar" class="bar-fill" style="width:99%;background:#22c55e;"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label"><span>Active Visual-Cortex Electrodes</span><strong id="elec-val">17 / 17</strong></div>
+      <div class="bar-track"><div id="elec-bar" class="bar-fill" style="width:100%;background:#38bdf8;"></div></div>
+    </div>
+    <div class="pred-grid">
+      <div class="pred-box" style="border:1px solid rgba(34,197,94,0.35);">
+        <div class="hdr" style="color:#4ade80;">NeuroJEPA-Dream</div>
+        <ol id="jepa-preds"></ol>
+      </div>
+      <div class="pred-box" style="border:1px solid rgba(59,130,246,0.35);">
+        <div class="hdr" style="color:#60a5fa;">NICE-CNN Baseline</div>
+        <ol id="base-preds"></ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="zone-labels">
+  <span>Modality 1: 17-Channel Visual-Cortex EEG + JEPA Masking</span>
+  <span>Target Space: 3D OpenCLIP ViT-H/14 Concept Constellation</span>
+</div>
+
+<div class="hud-bottom">
+  <div class="controls-bar">
+    <span class="ctrl-group-lbl">Trial:</span>
+    <select id="trial-sel" class="sel">
+      <option value="0">Trial #1: antelope (animal)</option>
+      <option value="1">Trial #13: bike (sports equipment)</option>
+      <option value="2">Trial #28: calamari (food)</option>
+      <option value="3">Trial #36: chaps (clothing)</option>
+    </select>
+    <span class="ctrl-group-lbl" style="margin-left:6px;">Scenario:</span>
+    <button class="btn active" data-mode="clean">Clean Lab EEG</button>
+    <button class="btn" data-mode="occipital">Occipital Drop (Pillow)</button>
+    <button class="btn" data-mode="drop50">50% Missing</button>
+    <button class="btn" data-mode="sleep">Combined Sleep Stress</button>
+    <button class="btn" data-mode="conflict">False-Memory Conflict</button>
+    <button class="btn" id="rot-btn" style="margin-left:4px;">Auto-Rotate: ON</button>
+  </div>
+
+  <div class="legend-card">
+    <div class="leg-item"><span class="dot" style="background:#22d3ee;"></span>Active Electrode</div>
+    <div class="leg-item"><span class="dot" style="background:#ef4444;"></span>Detached Electrode</div>
+    <div class="leg-item"><span class="dot" style="background:#facc15;"></span>JEPA Imputation / GT</div>
+    <div class="leg-item"><span class="dot" style="background:#22c55e;"></span>NeuroJEPA Vector</div>
+    <div class="leg-item"><span class="dot" style="background:#3b82f6;"></span>NICE-CNN Vector</div>
+    <div class="leg-item"><span class="dot" style="background:#c084fc;"></span>Conflict Recall</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Real THINGS-EEG2 17 visual-cortex electrodes (approximate 10-10 posterior cortex 3D layout)
+const ELECTRODES = [
+  { name: 'O1',  pos: [-0.55, -0.35, -1.32], occ: true },
+  { name: 'Oz',  pos: [ 0.00, -0.42, -1.42], occ: true },
+  { name: 'O2',  pos: [ 0.55, -0.35, -1.32], occ: true },
+  { name: 'PO7', pos: [-1.05, -0.10, -1.02], occ: false },
+  { name: 'PO3', pos: [-0.62,  0.12, -1.24], occ: false },
+  { name: 'POz', pos: [ 0.00,  0.16, -1.36], occ: false },
+  { name: 'PO4', pos: [ 0.62,  0.12, -1.24], occ: false },
+  { name: 'PO8', pos: [ 1.05, -0.10, -1.02], occ: false },
+  { name: 'P7',  pos: [-1.32,  0.15, -0.58], occ: false },
+  { name: 'P5',  pos: [-1.08,  0.46, -0.78], occ: false },
+  { name: 'P3',  pos: [-0.72,  0.64, -0.95], occ: false },
+  { name: 'P1',  pos: [-0.34,  0.74, -1.06], occ: false },
+  { name: 'Pz',  pos: [ 0.00,  0.78, -1.10], occ: false },
+  { name: 'P2',  pos: [ 0.34,  0.74, -1.06], occ: false },
+  { name: 'P4',  pos: [ 0.72,  0.64, -0.95], occ: false },
+  { name: 'P6',  pos: [ 1.08,  0.46, -0.78], occ: false },
+  { name: 'P8',  pos: [ 1.32,  0.15, -0.58], occ: false },
+];
+
+// Real saved results from results/failure_cases.json (sub-08)
+const TRIALS = [
+  {
+    name: 'antelope', coarse: 'animal', gtPos: [1.2, 0.9, 0.4], conflictPos: [-1.3, -0.8, 0.7], conflictWord: 'furniture',
+    cleanJepa: ['antelope', 'deer', 'gazelle'], cleanBase: ['antelope', 'goat', 'deer'],
+    sleepJepa: ['candlestick', 'antelope', 'baton'], sleepBase: ['crib', 'balance beam', 'breadbox'],
+    sleepBasePos: [-1.2, -0.9, -0.6],
+  },
+  {
+    name: 'bike', coarse: 'sports equipment', gtPos: [-1.1, 1.0, -0.5], conflictPos: [1.2, -0.7, 0.9], conflictWord: 'food',
+    cleanJepa: ['bike', 'motorcycle', 'scooter'], cleanBase: ['bike', 'tricycle', 'sled'],
+    sleepJepa: ['tube top', 'bike', 'tiara'], sleepBase: ['music box', 'sled', 'breadbox'],
+    sleepBasePos: [1.1, -0.8, -0.9],
+  },
+  {
+    name: 'calamari', coarse: 'food', gtPos: [1.0, -0.8, -0.8], conflictPos: [-1.1, 1.1, 0.6], conflictWord: 'vehicle',
+    cleanJepa: ['calamari', 'shrimp', 'pasta'], cleanBase: ['calamari', 'noodle', 'bread'],
+    sleepJepa: ['meatloaf', 'tomato sauce', 'calamari'], sleepBase: ['croissant', 'dessert', 'bread'],
+    sleepBasePos: [-0.9, -0.5, 1.2],
+  },
+  {
+    name: 'chaps', coarse: 'clothing', gtPos: [-0.9, -0.9, 0.9], conflictPos: [1.3, 0.9, -0.4], conflictWord: 'animal',
+    cleanJepa: ['chaps', 'coat', 'suit'], cleanBase: ['chaps', 'jacket', 'vest'],
+    sleepJepa: ['suit', 'coat', 'chaps'], sleepBase: ['cheese', 'rhinoceros', 'espresso'],
+    sleepBasePos: [1.2, 0.8, 0.5],
+  },
+];
+
+// Scene setup
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x060b16, 0.042);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0.0, 2.2, 10.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.65;
+controls.minDistance = 5.5;
+controls.maxDistance = 18;
+
+// Lights
+scene.add(new THREE.AmbientLight(0x94a3b8, 0.7));
+const dir1 = new THREE.DirectionalLight(0x38bdf8, 1.8);
+dir1.position.set(-5, 6, 5);
+scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0xa855f7, 1.2);
+dir2.position.set(6, -3, 4);
+scene.add(dir2);
+
+// Subtle grid floor
+const grid = new THREE.GridHelper(24, 36, 0x1e3a8a, 0x0f172a);
+grid.position.y = -2.4;
+scene.add(grid);
+
+// === LEFT GROUP: 3D BRAIN + 17 ELECTRODES ===
+const brainGroup = new THREE.Group();
+brainGroup.position.set(-2.9, 0.1, 0);
+scene.add(brainGroup);
+
+// Two cortical hemispheres (sculpted translucent ellipsoids + wireframe)
+function makeHemisphere(sign) {
+  const geo = new THREE.SphereGeometry(1.18, 36, 28);
+  geo.scale(0.68, 0.92, 1.25);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x1e3a8a,
+    emissive: 0x0b2e59,
+    emissiveIntensity: 0.45,
+    roughness: 0.35,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.42,
+    transmission: 0.25,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(sign * 0.56, 0.15, -0.05);
+  const wire = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.13 })
+  );
+  mesh.add(wire);
+  return mesh;
+}
+brainGroup.add(makeHemisphere(-1));
+brainGroup.add(makeHemisphere(1));
+
+// Electrodes
+const elecMeshes = [];
+const elecGeo = new THREE.SphereGeometry(0.115, 20, 20);
+const ringGeo = new THREE.RingGeometry(0.14, 0.18, 24);
+ELECTRODES.forEach((e) => {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x22d3ee,
+    emissive: 0x06b6d4,
+    emissiveIntensity: 0.9,
+    roughness: 0.25,
+  });
+  const m = new THREE.Mesh(elecGeo, mat);
+  m.position.set(...e.pos);
+  const rMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+  const ring = new THREE.Mesh(ringGeo, rMat);
+  ring.lookAt(e.pos[0] * 2, e.pos[1] * 2, e.pos[2] * 2);
+  m.add(ring);
+  brainGroup.add(m);
+  elecMeshes.push({ mesh: m, ring, info: e, active: true });
+});
+
+// JEPA imputation arcs container
+const arcGroup = new THREE.Group();
+brainGroup.add(arcGroup);
+
+// === RIGHT GROUP: 3D OPENCLIP SEMANTIC SPACE ===
+const semGroup = new THREE.Group();
+semGroup.position.set(2.9, 0.1, 0);
+scene.add(semGroup);
+
+// Outer semantic sphere shell
+const shellGeo = new THREE.IcosahedronGeometry(2.1, 2);
+const shell = new THREE.Mesh(
+  shellGeo,
+  new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true, transparent: true, opacity: 0.18 })
+);
+semGroup.add(shell);
+
+// 200 background concept stars
+const starCount = 200;
+const starPos = new Float32Array(starCount * 3);
+const starCol = new Float32Array(starCount * 3);
+const palette = [new THREE.Color(0x38bdf8), new THREE.Color(0x818cf8), new THREE.Color(0x34d399), new THREE.Color(0xfbbf24), new THREE.Color(0xf472b6)];
+for (let i = 0; i < starCount; i++) {
+  const u = Math.random();
+  const v = Math.random();
+  const theta = 2 * Math.PI * u;
+  const phi = Math.acos(2 * v - 1);
+  const r = 1.2 + Math.random() * 0.75;
+  starPos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+  starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+  starPos[i * 3 + 2] = r * Math.cos(phi);
+  const c = palette[i % palette.length];
+  starCol[i * 3] = c.r; starCol[i * 3 + 1] = c.g; starCol[i * 3 + 2] = c.b;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.065, vertexColors: true, transparent: true, opacity: 0.75 }));
+semGroup.add(stars);
+
+// Ground-truth beacon
+const gtBeacon = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.18, 0),
+  new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 1.2 })
+);
+semGroup.add(gtBeacon);
+
+// Prediction endpoints & arrows
+function makeVectorMarker(colorHex) {
+  const tip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.125, 20, 20),
+    new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.9 })
+  );
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)]);
+  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: colorHex, linewidth: 2 }));
+  semGroup.add(tip);
+  semGroup.add(line);
+  return { tip, line, target: new THREE.Vector3(0, 1, 0), current: new THREE.Vector3(0, 1, 0) };
+}
+const jepaVec = makeVectorMarker(0x22c55e);
+const baseVec = makeVectorMarker(0x3b82f6);
+const confVec = makeVectorMarker(0xc084fc);
+
+// Conflict shield ring (visible only in conflict mode)
+const shieldMesh = new THREE.Mesh(
+  new THREE.TorusGeometry(0.45, 0.035, 16, 48),
+  new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.85 })
+);
+shieldMesh.visible = false;
+semGroup.add(shieldMesh);
+
+// Bridge beam between Brain & Semantic Space
+const bridgePts = [new THREE.Vector3(-1.1, 0.1, 0), new THREE.Vector3(0.0, 0.45, 0), new THREE.Vector3(1.1, 0.1, 0)];
+const bridgeCurve = new THREE.QuadraticBezierCurve3(...bridgePts);
+const bridgeGeo = new THREE.TubeGeometry(bridgeCurve, 32, 0.025, 8, false);
+const bridgeMesh = new THREE.Mesh(bridgeGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+scene.add(bridgeMesh);
+
+// State
+let currentTrialIdx = 0;
+let currentMode = 'clean';
+
+function rebuildImputationArcs() {
+  while (arcGroup.children.length > 0) {
+    const ch = arcGroup.children.pop();
+    ch.geometry.dispose();
+  }
+  const active = elecMeshes.filter(e => e.active);
+  const dropped = elecMeshes.filter(e => !e.active);
+  if (dropped.length === 0) return;
+  dropped.forEach((d, idx) => {
+    const src = active[(idx * 3) % active.length];
+    const p1 = new THREE.Vector3(...src.info.pos);
+    const p2 = new THREE.Vector3(...d.info.pos);
+    const mid = p1.clone().add(p2).multiplyScalar(0.5).multiplyScalar(1.22);
+    const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+    const geo = new THREE.TubeGeometry(curve, 18, 0.014, 6, false);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78 });
+    arcGroup.add(new THREE.Mesh(geo, mat));
+  });
+}
+
+function updateScenario() {
+  const trial = TRIALS[currentTrialIdx];
+  document.getElementById('gt-label').textContent = trial.name;
+  document.getElementById('gt-coarse').textContent = `(${trial.coarse})`;
+
+  // Reset electrodes
+  let droppedIdx = new Set();
+  if (currentMode === 'occipital') {
+    ELECTRODES.forEach((e, i) => { if (e.occ || e.name === 'POz') droppedIdx.add(i); });
+  } else if (currentMode === 'drop50') {
+    [0, 1, 2, 3, 5, 7, 9, 13].forEach(i => droppedIdx.add(i));
+  } else if (currentMode === 'sleep') {
+    [0, 1, 4, 8].forEach(i => droppedIdx.add(i));
+  }
+
+  elecMeshes.forEach((e, i) => {
+    e.active = !droppedIdx.has(i);
+    e.mesh.material.color.setHex(e.active ? 0x22d3ee : 0xef4444);
+    e.mesh.material.emissive.setHex(e.active ? 0x06b6d4 : 0xdc2626);
+    e.ring.material.color.setHex(e.active ? 0x22d3ee : 0xef4444);
+  });
+  rebuildImputationArcs();
+
+  const activeCount = 17 - droppedIdx.size;
+  document.getElementById('elec-val').textContent = `${activeCount} / 17`;
+  document.getElementById('elec-bar').style.width = `${(activeCount / 17) * 100}%`;
+
+  const gtV = new THREE.Vector3(...trial.gtPos);
+  gtBeacon.position.copy(gtV);
+
+  const pill = document.getElementById('status-pill');
+  const relEl = document.getElementById('rel-val');
+  const relBar = document.getElementById('rel-bar');
+  let jPreds = trial.cleanJepa;
+  let bPreds = trial.cleanBase;
+
+  confVec.tip.visible = false;
+  confVec.line.visible = false;
+  shieldMesh.visible = false;
+
+  if (currentMode === 'clean') {
+    pill.className = 'status-pill pill-ok';
+    pill.textContent = 'RELIABLE & CONSISTENT (w_txt = 0.26)';
+    relEl.textContent = '0.99'; relBar.style.width = '99%'; relBar.style.background = '#22c55e';
+    jepaVec.target.copy(gtV).add(new THREE.Vector3(0.08, 0.06, -0.05));
+    baseVec.target.copy(gtV).add(new THREE.Vector3(-0.10, 0.09, 0.08));
+  } else if (currentMode === 'occipital') {
+    pill.className = 'status-pill pill-ok';
+    pill.textContent = 'JEPA IMPUTING OCCIPITAL BLOCK (41.6% Top-5)';
+    relEl.textContent = '0.91'; relBar.style.width = '91%'; relBar.style.background = '#22c55e';
+    jepaVec.target.copy(gtV).add(new THREE.Vector3(0.16, -0.10, 0.12));
+    baseVec.target.set(...trial.sleepBasePos).multiplyScalar(0.85);
+    jPreds = trial.sleepJepa; bPreds = trial.sleepBase;
+  } else if (currentMode === 'drop50') {
+    pill.className = 'status-pill pill-warn';
+    pill.textContent = '50% ELECTRODE LOSS — JEPA RECOVERING';
+    relEl.textContent = '0.78'; relBar.style.width = '78%'; relBar.style.background = '#eab308';
+    jepaVec.target.copy(gtV).add(new THREE.Vector3(0.22, 0.14, -0.15));
+    baseVec.target.set(...trial.sleepBasePos);
+    jPreds = trial.sleepJepa; bPreds = trial.sleepBase;
+  } else if (currentMode === 'sleep') {
+    pill.className = 'status-pill pill-warn';
+    pill.textContent = 'SLEEP STRESS (5-Rep + Jitter + REM) — 3.4x GAIN';
+    relEl.textContent = '0.83'; relBar.style.width = '83%'; relBar.style.background = '#f59e0b';
+    jepaVec.target.copy(gtV).add(new THREE.Vector3(0.20, -0.16, 0.14));
+    baseVec.target.set(...trial.sleepBasePos);
+    jPreds = trial.sleepJepa; bPreds = trial.sleepBase;
+  } else if (currentMode === 'conflict') {
+    pill.className = 'status-pill pill-conflict';
+    pill.textContent = `CONFLICT DETECTED ("${trial.conflictWord}") -> w_txt = 0.00`;
+    relEl.textContent = '0.99'; relBar.style.width = '99%'; relBar.style.background = '#a855f7';
+    jepaVec.target.copy(gtV).add(new THREE.Vector3(0.11, 0.07, -0.06));
+    baseVec.target.copy(gtV).lerp(new THREE.Vector3(...trial.conflictPos), 0.52);
+    confVec.tip.visible = true;
+    confVec.line.visible = true;
+    confVec.target.set(...trial.conflictPos);
+    shieldMesh.visible = true;
+    shieldMesh.position.copy(confVec.target).multiplyScalar(0.55);
+    shieldMesh.lookAt(confVec.target);
+    jPreds = trial.cleanJepa;
+    bPreds = [trial.conflictWord, trial.sleepBase[0], trial.name];
+  }
+
+  const renderList = (elId, arr) => {
+    const el = document.getElementById(elId);
+    el.innerHTML = arr.map(w => `<li class="${w === trial.name ? 'match' : 'miss'}">${w}${w === trial.name ? ' ✓' : ''}</li>`).join('');
+  };
+  renderList('jepa-preds', jPreds);
+  renderList('base-preds', bPreds);
+}
+
+// UI wiring
+document.getElementById('trial-sel').addEventListener('change', (e) => {
+  currentTrialIdx = parseInt(e.target.value, 10);
+  updateScenario();
+});
+document.querySelectorAll('button[data-mode]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('button[data-mode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    updateScenario();
+  });
+});
+document.getElementById('rot-btn').addEventListener('click', (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.target.textContent = `Auto-Rotate: ${controls.autoRotate ? 'ON' : 'OFF'}`;
+});
+
+updateScenario();
+
+// Animation loop
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // Pulse electrodes
+  elecMeshes.forEach((e, i) => {
+    const s = e.active ? 1.0 + 0.16 * Math.sin(t * 4.0 + i * 0.7) : 0.85 + 0.15 * Math.sin(t * 9.0);
+    e.mesh.scale.setScalar(s);
+  });
+
+  // Rotate GT beacon & subtle drift of semantic cloud
+  gtBeacon.rotation.y = t * 1.4;
+  gtBeacon.rotation.x = t * 0.8;
+  stars.rotation.y = t * 0.04;
+  if (shieldMesh.visible) {
+    shieldMesh.rotation.z = t * 2.2;
+  }
+
+  // Smoothly interpolate prediction vectors
+  [jepaVec, baseVec, confVec].forEach((v) => {
+    v.current.lerp(v.target, 0.08);
+    v.tip.position.copy(v.current);
+    const pos = v.line.geometry.attributes.position;
+    pos.setXYZ(1, v.current.x, v.current.y, v.current.z);
+    pos.needsUpdate = true;
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

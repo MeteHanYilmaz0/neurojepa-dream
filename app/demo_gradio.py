@@ -93,7 +93,8 @@ def build_demo(
         jitter_ms: int,
         snr_choice: str,
         recall_mode: str,
-    ) -> tuple[Any, str, str, str]:
+        use_ttje: bool,
+    ) -> tuple[Any, str, str, str, Any]:
         idx = int(sample_idx)
         gen = torch.Generator(device="cpu").manual_seed(42 + idx)
 
@@ -115,20 +116,26 @@ def build_demo(
         # Prepare optional coarse text vector
         if recall_mode == "None (Pure EEG-Only)":
             z_coarse = None
+            cid_tensor = None
             recall_desc = "None (EEG-only mode)"
         elif recall_mode == "True Coarse Category":
             z_coarse = coarse_bank[true_coarse_id : true_coarse_id + 1]
+            cid_tensor = torch.tensor([true_coarse_id], device=device, dtype=torch.long)
             recall_desc = f'"{true_coarse_name}" (Consistent)'
         else:
             chosen_name = recall_mode.replace("Custom / Conflict: ", "")
             cid = bundle.coarse_names.index(chosen_name)
             z_coarse = coarse_bank[cid : cid + 1]
+            cid_tensor = torch.tensor([cid], device=device, dtype=torch.long)
             tag = "Consistent" if cid == true_coarse_id else "CONFLICTING (False Memory)"
             recall_desc = f'"{chosen_name}" ({tag})'
 
         thr_val = float(jepa_model.calibrated_conflict_thr.item())
         with torch.no_grad():
-            j_out = jepa_model(eeg_in, channel_mask=ch_mask)
+            if use_ttje:
+                j_out = jepa_model.forward_ttje(eeg_in, channel_mask=ch_mask, shifts=(-5, 0, 5))
+            else:
+                j_out = jepa_model(eeg_in, channel_mask=ch_mask)
             fused = jepa_model.fuse_with_coarse_text(
                 j_out["z_img"],
                 j_out["reliability"],
@@ -137,6 +144,8 @@ def build_demo(
                 base_text_weight=0.30,
                 conflict_threshold=thr_val,
                 abstain_threshold=0.35,
+                coarse_logits=j_out.get("coarse_logits"),
+                coarse_ids=cid_tensor,
             )
             j_sims = (fused.z_fused[0] @ img_bank.T)
             j_top5 = j_sims.topk(5)
@@ -188,7 +197,17 @@ def build_demo(
             ch_mask[0].cpu().numpy(),
             title=f"EEG Input (Trial #{idx}: {true_concept} | Reps={n_reps}, Drop={int(drop_pct)}%, Jitter={jitter_ms}ms)",
         )
-        return fig, status, jepa_lines, base_lines
+        # Pick pre-rendered SDXL-Turbo dream reconstruction if cached for this trial
+        recon_dir = PROJECT_ROOT / "figures" / "reconstructions"
+        is_degraded = (drop_pct > 0) or (jitter_ms > 0) or (snr_val is not None) or (n_reps < 20)
+        if bool(fused.is_conflict[0].item()):
+            cand = recon_dir / f"trial_{idx}_conflict_gated.png"
+        elif is_degraded:
+            cand = recon_dir / f"trial_{idx}_sleep_jepa.png"
+        else:
+            cand = recon_dir / f"trial_{idx}_clean_jepa.png"
+        recon_img = str(cand) if cand.exists() else (str(PROJECT_ROOT / "figures" / "fig7_dream_reconstructions.png") if (PROJECT_ROOT / "figures" / "fig7_dream_reconstructions.png").exists() else None)
+        return fig, status, jepa_lines, base_lines, recon_img
 
     with gr.Blocks(title="NeuroJEPA-Dream Live Demo") as demo:
         gr.Markdown(
@@ -208,18 +227,20 @@ def build_demo(
                     label="REM EOG + EMG Artifact Severity",
                 )
                 recall_mode = gr.Dropdown(recall_choices, value="True Coarse Category", label="Morning Coarse Text Recall (Modality 2)")
+                use_ttje = gr.Checkbox(value=True, label="Enable v4 Test-Time Jitter Ensembling (TTJE)")
                 run_btn = gr.Button("Decode Brain Signal", variant="primary")
             with gr.Column(scale=2):
                 eeg_plot = gr.Plot(label="17-Channel Visual-Cortex EEG")
                 status_md = gr.Markdown()
                 with gr.Row():
-                    jepa_md = gr.Markdown(label="NeuroJEPA-Dream Top-5")
+                    jepa_md = gr.Markdown(label="NeuroJEPA-Dream v4 Top-5")
                     base_md = gr.Markdown(label="NICE-CNN Baseline Top-5")
+                recon_out = gr.Image(label="SDXL-Turbo Visual Reconstruction (Cached / Gallery)", type="filepath")
 
         run_btn.click(
             fn=run_inference,
-            inputs=[sample_idx, n_reps, drop_pct, jitter_ms, snr_choice, recall_mode],
-            outputs=[eeg_plot, status_md, jepa_md, base_md],
+            inputs=[sample_idx, n_reps, drop_pct, jitter_ms, snr_choice, recall_mode, use_ttje],
+            outputs=[eeg_plot, status_md, jepa_md, base_md, recon_out],
         )
     return demo
 
