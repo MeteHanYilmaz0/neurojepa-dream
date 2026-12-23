@@ -36,6 +36,9 @@
 
 ## Visual Results & Qualitative Model Outputs
 
+### 0. Concrete Real-Model Output Showcase (`sub-08` Trained v4 Checkpoint — Trial #1: `antelope`)
+![Concrete Real-Model Output Showcase](figures/fig_demo_showcase.png)
+
 ### 1. Sleep & Wearable Degradation Curves (12 Runs / Model)
 ![Sleep Corruption Curves](figures/fig2_sleep_corruption_curves.png)
 
