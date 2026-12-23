@@ -34,6 +34,28 @@
 
 ---
 
+## Visual Results & Qualitative Model Outputs
+
+### 1. Sleep & Wearable Degradation Curves (12 Runs / Model)
+![Sleep Corruption Curves](figures/fig2_sleep_corruption_curves.png)
+
+### 2. False-Memory Conflict Protection & Real Sleep-EDF Spectral Calibration
+| False-Memory Conflict Gate (87.1% AUROC) | Real Human REM Spectral Calibration (98.6% Match) |
+| :---: | :---: |
+| ![Conflict Resilience](figures/fig3_conflict_resilience.png) | ![Sleep-EDF Calibration](figures/fig5_real_sleep_spectral_validation.png) |
+
+### 3. Concrete Qualitative Examples (`sub-08`, Combined Sleep Stress — from `results/failure_cases.json`)
+| Scenario | Ground Truth (Coarse) | NICE-CNN Baseline Top-3 | NeuroJEPA-Dream v4 Top-4 |
+| :--- | :--- | :--- | :--- |
+| **JEPA Recovery** | **antelope** *(animal)* | crib, balance beam, breadbox | candlestick, **antelope**, baton4, sled |
+| **JEPA Recovery** | **bike** *(sports equipment)* | music box, sled, breadbox | tube top, **bike**, tiara, taillight |
+| **JEPA Recovery** | **calamari** *(food)* | croissant, dessert, bread | meatloaf, tomato sauce, lettuce, **calamari** |
+| **JEPA Recovery** | **chaps** *(clothing)* | cheese, rhinoceros, coat | suit, coat, coverall, **chaps** |
+| **Unresolved Failure** | **baseball bat** *(sports equipment)* | music box, freezer, windshield | tape recorder, *balance beam*, music box, *chopsticks* |
+| **Unresolved Failure** | **aircraft carrier** *(auto-mapped: weapon)* | jelly bean, radish, onion | dreidel, baton4, backscratcher, muff |
+
+---
+
 ## Quick Start & Reproducibility
 
 ```bash
